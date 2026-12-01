@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste de envio</title><meta name="robots" content="noindex">
+<style>body{font:14px/1.4 system-ui,sans-serif;margin:.6rem}pre{white-space:pre-wrap}</style></head>
+<body><pre id="o"></pre>
+<script>
+var o = document.getElementById("o"), t = [];
+function p(s) { t.push(s); o.textContent = t.join("\n"); }
+var NOVO = "https://controladoria-cds.github.io", op = window.opener;
+if (!op) { p("sem opener"); }
+else {
+  // 1) tamanho real do banco
+  new Promise(function (res) {
+    var rq = indexedDB.open("dashboard-compras");
+    rq.onerror = function () { res(null); };
+    rq.onsuccess = function () {
+      var db = rq.result, out = [];
+      if (!db.objectStoreNames.contains("importacoes")) { db.close(); res([]); return; }
+      var c = db.transaction("importacoes").objectStore("importacoes").openCursor();
+      c.onsuccess = function () { var x = c.result; if (x) { out.push(x.value); x.continue(); } else { db.close(); res(out); } };
+      c.onerror = function () { res(null); };
+    };
+  }).then(function (banco) {
+    var n = 0;
+    try { n = banco ? JSON.stringify(banco).length : -1; } catch (e) { n = -2; }
+    p("banco: " + (banco ? banco.length + " registros" : "falhou") + ", ~" + (n / 1048576).toFixed(1) + " MB em JSON");
+    op.postMessage({ tipo: "teste", via: "real", registros: banco ? banco.length : -1, mb: n / 1048576 }, NOVO);
+    // 2) escada de tamanhos, uma mensagem por vez
+    var tam = [0.001, 0.1, 1, 5, 20, 60], i = 0;
+    (function prox() {
+      if (i >= tam.length) { p("escada enviada"); return; }
+      var mb = tam[i++], s = new Array(Math.max(1, Math.floor(mb * 1048576 / 8))).join("abcdefg");
+      try { op.postMessage({ tipo: "teste", via: "escada", mb: mb, dados: s }, NOVO); p("enviado " + mb + " MB"); } catch (e) { p("erro " + mb + " MB: " + e.message); }
+      setTimeout(prox, 1500);
+    })();
+  });
+}
+</script></body></html>
