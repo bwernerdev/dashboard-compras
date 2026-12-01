@@ -24,12 +24,15 @@ else {
     try { n = banco ? JSON.stringify(banco).length : -1; } catch (e) { n = -2; }
     p("banco: " + (banco ? banco.length + " registros" : "falhou") + ", ~" + (n / 1048576).toFixed(1) + " MB em JSON");
     op.postMessage({ tipo: "teste", via: "real", registros: banco ? banco.length : -1, mb: n / 1048576 }, NOVO);
-    // 2) escada de tamanhos, uma mensagem por vez
-    var tam = [0.001, 0.1, 1, 5, 20, 60], i = 0;
+    // 2) cada registro real, um por mensagem, depois todos juntos
+    var i = 0;
     (function prox() {
-      if (i >= tam.length) { p("escada enviada"); return; }
-      var mb = tam[i++], s = new Array(Math.max(1, Math.floor(mb * 1048576 / 8))).join("abcdefg");
-      try { op.postMessage({ tipo: "teste", via: "escada", mb: mb, dados: s }, NOVO); p("enviado " + mb + " MB"); } catch (e) { p("erro " + mb + " MB: " + e.message); }
+      if (i >= banco.length) {
+        try { op.postMessage({ tipo: "teste", via: "todos", registros: banco.length, banco: banco }, NOVO); p("enviado TODOS"); } catch (e) { p("erro TODOS: " + e.name + " " + e.message); }
+        return;
+      }
+      var r = banco[i], k = i++;
+      try { op.postMessage({ tipo: "teste", via: "registro " + k + " (" + r.tipo + ")", banco: [r] }, NOVO); p("enviado registro " + k + " " + r.tipo); } catch (e) { p("erro registro " + k + " " + r.tipo + ": " + e.name + " " + e.message); }
       setTimeout(prox, 1500);
     })();
   });
