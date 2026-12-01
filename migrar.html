@@ -36,7 +36,8 @@
           var cur = db.transaction("importacoes", "readonly").objectStore("importacoes").openCursor();
           cur.onsuccess = function () {
             var c = cur.result;
-            if (c) { saida.push(c.value); c.continue(); }
+            // "alca-*" = referência de arquivo da versão antiga: não atravessa endereços e derruba a mensagem inteira
+            if (c) { if (String(c.value && c.value.tipo).indexOf("alca-") !== 0) saida.push(c.value); c.continue(); }
             else { db.close(); resolve(saida); }
           };
           cur.onerror = function () { db.close(); resolve([]); };
